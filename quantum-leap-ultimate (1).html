@@ -1,0 +1,1880 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Quantum Leap: Ultimate Evolution</title>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Orbitron:wght@400;700;900&family=Rajdhani:wght@300;400;600;700&display=swap');
+        
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        :root {
+            --cyan-portal: #00f0ff;
+            --purple-portal: #b000ff;
+            --gold: #ffd700;
+            --red-danger: #ff0040;
+            --green-health: #00ff88;
+            --orange: #ff8800;
+        }
+        
+        body {
+            font-family: 'Rajdhani', sans-serif;
+            background: #000;
+            overflow: hidden;
+            cursor: none;
+        }
+        
+        #gameCanvas {
+            display: block;
+            background: radial-gradient(ellipse at center, #0a0a1a 0%, #000000 100%);
+        }
+        
+        .hud {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            padding: 15px;
+            color: white;
+            font-family: 'Orbitron', sans-serif;
+            pointer-events: none;
+            z-index: 100;
+        }
+        
+        .hud-top {
+            display: flex;
+            justify-content: space-between;
+            align-items: flex-start;
+            gap: 15px;
+        }
+        
+        .score-container {
+            background: rgba(0, 240, 255, 0.1);
+            border: 2px solid var(--cyan-portal);
+            padding: 12px 20px;
+            border-radius: 10px;
+            backdrop-filter: blur(10px);
+            box-shadow: 0 0 30px var(--cyan-portal);
+            animation: pulse 2s ease-in-out infinite;
+        }
+        
+        .score-label {
+            font-size: 11px;
+            opacity: 0.7;
+            letter-spacing: 2px;
+        }
+        
+        .score-value {
+            font-size: 28px;
+            font-weight: 900;
+            color: var(--cyan-portal);
+            text-shadow: 0 0 20px var(--cyan-portal);
+        }
+        
+        .stats {
+            display: flex;
+            gap: 12px;
+            flex-wrap: wrap;
+        }
+        
+        .stat-box {
+            background: rgba(176, 0, 255, 0.1);
+            border: 2px solid var(--purple-portal);
+            padding: 8px 12px;
+            border-radius: 8px;
+            backdrop-filter: blur(10px);
+            box-shadow: 0 0 20px var(--purple-portal);
+            text-align: center;
+            min-width: 70px;
+        }
+        
+        .stat-label {
+            font-size: 9px;
+            opacity: 0.7;
+            letter-spacing: 1px;
+        }
+        
+        .stat-value {
+            font-size: 18px;
+            font-weight: 700;
+            color: var(--purple-portal);
+            text-shadow: 0 0 15px var(--purple-portal);
+        }
+        
+        .bars-container {
+            position: fixed;
+            bottom: 130px;
+            left: 50%;
+            transform: translateX(-50%);
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+            width: 500px;
+        }
+        
+        .bar {
+            height: 25px;
+            background: rgba(0, 0, 0, 0.7);
+            border: 2px solid;
+            border-radius: 15px;
+            padding: 3px;
+            backdrop-filter: blur(10px);
+            position: relative;
+        }
+        
+        .energy-bar { border-color: var(--cyan-portal); box-shadow: 0 0 20px var(--cyan-portal); }
+        .shield-bar { border-color: var(--green-health); box-shadow: 0 0 20px var(--green-health); }
+        
+        .bar-fill {
+            height: 100%;
+            border-radius: 12px;
+            transition: width 0.3s ease;
+            position: relative;
+            overflow: hidden;
+        }
+        
+        .energy-fill {
+            background: linear-gradient(90deg, var(--cyan-portal), var(--purple-portal));
+            box-shadow: inset 0 0 15px rgba(255, 255, 255, 0.5);
+        }
+        
+        .shield-fill {
+            background: linear-gradient(90deg, var(--green-health), #00ddff);
+            box-shadow: inset 0 0 15px rgba(255, 255, 255, 0.5);
+        }
+        
+        .bar-fill::after {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: -100%;
+            width: 100%;
+            height: 100%;
+            background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.6), transparent);
+            animation: shimmer 2s infinite;
+        }
+        
+        .bar-text {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            font-size: 11px;
+            font-weight: 700;
+            text-shadow: 0 0 10px #000;
+            letter-spacing: 2px;
+            white-space: nowrap;
+        }
+        
+        .abilities {
+            position: fixed;
+            bottom: 30px;
+            left: 50%;
+            transform: translateX(-50%);
+            display: flex;
+            gap: 10px;
+        }
+        
+        .ability {
+            width: 55px;
+            height: 55px;
+            background: rgba(0, 0, 0, 0.8);
+            border: 3px solid var(--gold);
+            border-radius: 10px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            backdrop-filter: blur(10px);
+            box-shadow: 0 0 20px var(--gold);
+            position: relative;
+            pointer-events: all;
+            cursor: pointer;
+            transition: all 0.3s ease;
+        }
+        
+        .ability:hover {
+            transform: scale(1.1);
+            box-shadow: 0 0 30px var(--gold);
+        }
+        
+        .ability.cooldown {
+            opacity: 0.4;
+            border-color: #444;
+            box-shadow: none;
+        }
+        
+        .ability-icon {
+            font-size: 22px;
+        }
+        
+        .ability-key {
+            font-size: 9px;
+            margin-top: 2px;
+            opacity: 0.7;
+        }
+        
+        .ability-cooldown {
+            position: absolute;
+            bottom: 2px;
+            font-size: 9px;
+            font-weight: 700;
+            color: var(--red-danger);
+        }
+        
+        .upgrade-menu {
+            position: fixed;
+            right: 20px;
+            top: 120px;
+            width: 320px;
+            max-height: calc(100vh - 140px);
+            background: rgba(0, 0, 0, 0.9);
+            border: 2px solid var(--cyan-portal);
+            border-radius: 15px;
+            padding: 15px;
+            backdrop-filter: blur(20px);
+            box-shadow: 0 0 40px var(--cyan-portal);
+            overflow-y: auto;
+            pointer-events: all;
+            font-size: 12px;
+            color: white;
+        }
+        
+        .upgrade-menu::-webkit-scrollbar {
+            width: 8px;
+        }
+        
+        .upgrade-menu::-webkit-scrollbar-track {
+            background: rgba(0, 0, 0, 0.5);
+            border-radius: 4px;
+        }
+        
+        .upgrade-menu::-webkit-scrollbar-thumb {
+            background: var(--cyan-portal);
+            border-radius: 4px;
+        }
+        
+        .upgrade-header {
+            font-size: 18px;
+            font-weight: 900;
+            color: var(--gold);
+            text-align: center;
+            margin-bottom: 15px;
+            text-transform: uppercase;
+            letter-spacing: 2px;
+            text-shadow: 0 0 15px var(--gold);
+        }
+        
+        .currency-display {
+            display: flex;
+            justify-content: space-around;
+            margin-bottom: 15px;
+            padding: 10px;
+            background: rgba(255, 215, 0, 0.1);
+            border: 2px solid var(--gold);
+            border-radius: 8px;
+        }
+        
+        .currency-item {
+            text-align: center;
+        }
+        
+        .currency-label {
+            font-size: 9px;
+            opacity: 0.7;
+            letter-spacing: 1px;
+        }
+        
+        .currency-value {
+            font-size: 16px;
+            font-weight: 700;
+            color: var(--gold);
+            text-shadow: 0 0 10px var(--gold);
+        }
+        
+        .upgrade-category {
+            margin-bottom: 15px;
+        }
+        
+        .category-title {
+            font-size: 13px;
+            font-weight: 700;
+            color: var(--cyan-portal);
+            margin-bottom: 8px;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            border-bottom: 1px solid var(--cyan-portal);
+            padding-bottom: 5px;
+        }
+        
+        .upgrade-item {
+            background: rgba(0, 240, 255, 0.05);
+            border: 2px solid rgba(0, 240, 255, 0.3);
+            border-radius: 8px;
+            padding: 10px;
+            margin-bottom: 8px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+        }
+        
+        .upgrade-item:hover {
+            background: rgba(0, 240, 255, 0.15);
+            border-color: var(--cyan-portal);
+            transform: translateX(5px);
+        }
+        
+        .upgrade-item.maxed {
+            opacity: 0.5;
+            cursor: not-allowed;
+            border-color: var(--green-health);
+        }
+        
+        .upgrade-item.locked {
+            opacity: 0.3;
+            cursor: not-allowed;
+            border-color: #444;
+        }
+        
+        .upgrade-name {
+            font-weight: 700;
+            color: white;
+            margin-bottom: 3px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+        
+        .upgrade-level {
+            font-size: 10px;
+            color: var(--purple-portal);
+            background: rgba(176, 0, 255, 0.2);
+            padding: 2px 8px;
+            border-radius: 10px;
+        }
+        
+        .upgrade-desc {
+            font-size: 11px;
+            color: white;
+            margin-bottom: 5px;
+            line-height: 1.4;
+            opacity: 0.9;
+        }
+        
+        .upgrade-cost {
+            font-size: 11px;
+            color: var(--gold);
+            font-weight: 700;
+        }
+        
+        .powerup-notification {
+            position: fixed;
+            top: 100px;
+            left: 50%;
+            transform: translateX(-50%);
+            padding: 12px 25px;
+            background: rgba(255, 215, 0, 0.2);
+            border: 2px solid var(--gold);
+            border-radius: 10px;
+            font-size: 16px;
+            font-weight: 700;
+            color: var(--gold);
+            text-shadow: 0 0 10px var(--gold);
+            box-shadow: 0 0 30px var(--gold);
+            opacity: 0;
+            animation: notificationPop 2s ease-out;
+            pointer-events: none;
+            z-index: 300;
+        }
+        
+        @keyframes notificationPop {
+            0% { opacity: 0; transform: translateX(-50%) translateY(-20px); }
+            10% { opacity: 1; transform: translateX(-50%) translateY(0); }
+            90% { opacity: 1; transform: translateX(-50%) translateY(0); }
+            100% { opacity: 0; transform: translateX(-50%) translateY(-20px); }
+        }
+        
+        .wave-alert {
+            position: fixed;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            font-size: 55px;
+            font-weight: 900;
+            color: var(--red-danger);
+            text-shadow: 0 0 40px var(--red-danger);
+            opacity: 0;
+            animation: waveAlert 3s ease-out;
+            pointer-events: none;
+            z-index: 200;
+        }
+        
+        @keyframes waveAlert {
+            0% { opacity: 0; transform: translate(-50%, -50%) scale(0.5); }
+            10% { opacity: 1; transform: translate(-50%, -50%) scale(1.2); }
+            20% { transform: translate(-50%, -50%) scale(1); }
+            80% { opacity: 1; }
+            100% { opacity: 0; }
+        }
+        
+        #startScreen, #gameOverScreen {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0, 0, 0, 0.95);
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            z-index: 1000;
+            backdrop-filter: blur(20px);
+            overflow-y: auto;
+        }
+        
+        .title {
+            font-family: 'Orbitron', sans-serif;
+            font-size: 65px;
+            font-weight: 900;
+            background: linear-gradient(135deg, var(--cyan-portal), var(--purple-portal));
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            margin-bottom: 10px;
+            animation: titleGlow 3s ease-in-out infinite;
+            letter-spacing: 5px;
+        }
+        
+        .subtitle {
+            font-size: 18px;
+            color: rgba(255, 255, 255, 0.7);
+            margin-bottom: 25px;
+            letter-spacing: 5px;
+            text-transform: uppercase;
+        }
+        
+        .instructions {
+            max-width: 700px;
+            text-align: left;
+            margin: 15px 0;
+            padding: 20px;
+            background: rgba(0, 240, 255, 0.05);
+            border: 2px solid var(--cyan-portal);
+            border-radius: 15px;
+            line-height: 1.5;
+            font-size: 13px;
+            color: white;
+        }
+        
+        .instruction-section {
+            margin: 12px 0;
+        }
+        
+        .instruction-title {
+            font-size: 15px;
+            font-weight: 700;
+            color: var(--cyan-portal);
+            margin-bottom: 6px;
+            text-transform: uppercase;
+            letter-spacing: 2px;
+        }
+        
+        .instruction-item {
+            margin: 6px 0;
+            padding: 6px 10px;
+            background: rgba(176, 0, 255, 0.1);
+            border-left: 3px solid var(--purple-portal);
+            border-radius: 5px;
+            font-size: 12px;
+            color: white;
+        }
+        
+        button {
+            font-family: 'Orbitron', sans-serif;
+            font-size: 20px;
+            font-weight: 700;
+            padding: 16px 45px;
+            background: linear-gradient(135deg, var(--cyan-portal), var(--purple-portal));
+            color: white;
+            border: none;
+            border-radius: 50px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            box-shadow: 0 0 30px var(--cyan-portal);
+            text-transform: uppercase;
+            letter-spacing: 3px;
+            pointer-events: all;
+            position: relative;
+            overflow: hidden;
+        }
+        
+        button::before {
+            content: '';
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            width: 0;
+            height: 0;
+            border-radius: 50%;
+            background: rgba(255, 255, 255, 0.3);
+            transform: translate(-50%, -50%);
+            transition: width 0.6s, height 0.6s;
+        }
+        
+        button:hover::before {
+            width: 300px;
+            height: 300px;
+        }
+        
+        button:hover {
+            transform: scale(1.1);
+            box-shadow: 0 0 50px var(--purple-portal);
+        }
+        
+        .final-score {
+            font-size: 38px;
+            margin: 12px 0;
+            color: var(--cyan-portal);
+            text-shadow: 0 0 30px var(--cyan-portal);
+        }
+        
+        .stats-grid {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 12px;
+            margin: 15px 0;
+        }
+        
+        .stat-card {
+            background: rgba(176, 0, 255, 0.1);
+            border: 2px solid var(--purple-portal);
+            padding: 12px;
+            border-radius: 10px;
+            text-align: center;
+        }
+        
+        .custom-cursor {
+            position: fixed;
+            width: 20px;
+            height: 20px;
+            border: 2px solid var(--cyan-portal);
+            border-radius: 50%;
+            pointer-events: none;
+            z-index: 10000;
+            transition: all 0.1s ease;
+            box-shadow: 0 0 15px var(--cyan-portal);
+        }
+        
+        .cursor-trail {
+            position: fixed;
+            width: 6px;
+            height: 6px;
+            background: var(--purple-portal);
+            border-radius: 50%;
+            pointer-events: none;
+            z-index: 9999;
+            animation: trailFade 0.5s ease-out forwards;
+        }
+        
+        @keyframes pulse {
+            0%, 100% { box-shadow: 0 0 20px var(--cyan-portal); }
+            50% { box-shadow: 0 0 40px var(--cyan-portal), 0 0 60px var(--cyan-portal); }
+        }
+        
+        @keyframes shimmer {
+            0% { left: -100%; }
+            100% { left: 200%; }
+        }
+        
+        @keyframes titleGlow {
+            0%, 100% { filter: drop-shadow(0 0 20px var(--cyan-portal)); }
+            50% { filter: drop-shadow(0 0 40px var(--purple-portal)); }
+        }
+        
+        @keyframes trailFade {
+            to {
+                opacity: 0;
+                transform: scale(0);
+            }
+        }
+        
+        .portal-indicator {
+            position: fixed;
+            top: 50%;
+            padding: 10px 18px;
+            background: rgba(0, 0, 0, 0.8);
+            border: 2px solid;
+            border-radius: 10px;
+            font-size: 13px;
+            font-weight: 700;
+            letter-spacing: 2px;
+            pointer-events: none;
+            opacity: 0;
+            transition: opacity 0.3s ease;
+            backdrop-filter: blur(10px);
+        }
+        
+        .portal-indicator.left {
+            left: 30px;
+            border-color: var(--cyan-portal);
+            color: var(--cyan-portal);
+            box-shadow: 0 0 20px var(--cyan-portal);
+        }
+        
+        .portal-indicator.right {
+            right: 30px;
+            border-color: var(--purple-portal);
+            color: var(--purple-portal);
+            box-shadow: 0 0 20px var(--purple-portal);
+        }
+        
+        .portal-indicator.active {
+            opacity: 1;
+        }
+    </style>
+</head>
+<body>
+    <div class="custom-cursor"></div>
+    
+    <div id="startScreen">
+        <h1 class="title">QUANTUM LEAP</h1>
+        <p class="subtitle">Ultimate Evolution</p>
+        <div class="instructions">
+            <div class="instruction-section">
+                <div class="instruction-title">🎯 Objetivo</div>
+                <div class="instruction-item">
+                    Sobrevive, mejora y domina el espacio interdimensional
+                </div>
+            </div>
+            
+            <div class="instruction-section">
+                <div class="instruction-title">⚡ Habilidades (Q, W, E, R, T, F)</div>
+                <div class="instruction-item"><strong>Q:</strong> Pulso EMP - Destruye enemigos cercanos</div>
+                <div class="instruction-item"><strong>W:</strong> Dash Cuántico - Movimiento rápido</div>
+                <div class="instruction-item"><strong>E:</strong> Escudo Temporal - Invulnerabilidad</div>
+                <div class="instruction-item"><strong>R:</strong> Nova Estelar - Explosión masiva</div>
+                <div class="instruction-item"><strong>T:</strong> Ralentización Temporal - Slow-mo</div>
+                <div class="instruction-item"><strong>F:</strong> Teletransporte - Aparece en otra zona</div>
+            </div>
+            
+            <div class="instruction-section">
+                <div class="instruction-title">⬆️ Sistema de Mejoras</div>
+                <div class="instruction-item">Gana <strong>Quantum Credits</strong> por enemigos eliminados</div>
+                <div class="instruction-item">Mejora velocidad, daño, regeneración y más</div>
+                <div class="instruction-item">Desbloquea nuevas habilidades y ventajas pasivas</div>
+            </div>
+            
+            <div class="instruction-section">
+                <div class="instruction-title">🌀 Mecánicas Avanzadas</div>
+                <div class="instruction-item">Atraviesa portales para energía y puntos</div>
+                <div class="instruction-item">Recoge power-ups dorados</div>
+                <div class="instruction-item">Enfrenta jefes cada 5 oleadas</div>
+                <div class="instruction-item">Sistema de combo multiplicador</div>
+            </div>
+        </div>
+        <button onclick="startGame()">INICIAR EVOLUCIÓN</button>
+    </div>
+    
+    <div id="gameOverScreen" style="display: none;">
+        <h1 class="title">MISIÓN TERMINADA</h1>
+        <div class="final-score">Puntuación: <span id="finalScore">0</span></div>
+        <div class="final-score" style="font-size: 28px; color: var(--gold);">
+            Quantum Credits: <span id="finalCredits">0</span>
+        </div>
+        <div class="stats-grid">
+            <div class="stat-card">
+                <div class="stat-label">PORTALES</div>
+                <div class="stat-value" id="finalPortals">0</div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-label">ENEMIGOS</div>
+                <div class="stat-value" id="finalEnemies">0</div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-label">OLEADA</div>
+                <div class="stat-value" id="finalWave">0</div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-label">TIEMPO</div>
+                <div class="stat-value" id="finalTime">0s</div>
+            </div>
+        </div>
+        <button onclick="restartGame()">CONTINUAR EVOLUCIÓN</button>
+    </div>
+    
+    <div class="hud">
+        <div class="hud-top">
+            <div class="score-container">
+                <div class="score-label">PUNTUACIÓN</div>
+                <div class="score-value" id="score">0</div>
+            </div>
+            <div class="stats">
+                <div class="stat-box">
+                    <div class="stat-label">PORTALES</div>
+                    <div class="stat-value" id="portals">0</div>
+                </div>
+                <div class="stat-box">
+                    <div class="stat-label">OLEADA</div>
+                    <div class="stat-value" id="wave">1</div>
+                </div>
+                <div class="stat-box">
+                    <div class="stat-label">COMBO</div>
+                    <div class="stat-value" id="combo">x1</div>
+                </div>
+                <div class="stat-box">
+                    <div class="stat-label">ENEMIGOS</div>
+                    <div class="stat-value" id="enemiesKilled">0</div>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <div class="bars-container">
+        <div class="bar energy-bar">
+            <div class="bar-fill energy-fill" id="energyFill" style="width: 100%"></div>
+            <div class="bar-text">ENERGÍA: <span id="energyText">100</span>%</div>
+        </div>
+        <div class="bar shield-bar">
+            <div class="bar-fill shield-fill" id="shieldFill" style="width: 100%"></div>
+            <div class="bar-text">ESCUDO: <span id="shieldText">100</span>%</div>
+        </div>
+    </div>
+    
+    <div class="abilities">
+        <div class="ability" id="empAbility" onclick="useAbility('emp')">
+            <div class="ability-icon">⚡</div>
+            <div class="ability-key">Q</div>
+            <div class="ability-cooldown" id="empCooldown"></div>
+        </div>
+        <div class="ability" id="dashAbility" onclick="useAbility('dash')">
+            <div class="ability-icon">💨</div>
+            <div class="ability-key">W</div>
+            <div class="ability-cooldown" id="dashCooldown"></div>
+        </div>
+        <div class="ability" id="shieldAbility" onclick="useAbility('shield')">
+            <div class="ability-icon">🛡️</div>
+            <div class="ability-key">E</div>
+            <div class="ability-cooldown" id="shieldCooldown"></div>
+        </div>
+        <div class="ability" id="novaAbility" onclick="useAbility('nova')">
+            <div class="ability-icon">💥</div>
+            <div class="ability-key">R</div>
+            <div class="ability-cooldown" id="novaCooldown"></div>
+        </div>
+        <div class="ability" id="slowmoAbility" onclick="useAbility('slowmo')">
+            <div class="ability-icon">⏱️</div>
+            <div class="ability-key">T</div>
+            <div class="ability-cooldown" id="slowmoCooldown"></div>
+        </div>
+        <div class="ability" id="teleportAbility" onclick="useAbility('teleport')">
+            <div class="ability-icon">🌀</div>
+            <div class="ability-key">F</div>
+            <div class="ability-cooldown" id="teleportCooldown"></div>
+        </div>
+    </div>
+    
+    <div class="upgrade-menu" id="upgradeMenu">
+        <div class="upgrade-header">⬆️ MEJORAS</div>
+        <div class="currency-display">
+            <div class="currency-item">
+                <div class="currency-label">CREDITS</div>
+                <div class="currency-value" id="credits">0</div>
+            </div>
+            <div class="currency-item">
+                <div class="currency-label">TOTAL</div>
+                <div class="currency-value" id="totalCredits">0</div>
+            </div>
+        </div>
+        <div id="upgradesContainer"></div>
+    </div>
+    
+    <div class="portal-indicator left" id="leftIndicator">PORTAL CYAN</div>
+    <div class="portal-indicator right" id="rightIndicator">PORTAL PÚRPURA</div>
+    
+    <canvas id="gameCanvas"></canvas>
+
+    <script>
+        const canvas = document.getElementById('gameCanvas');
+        const ctx = canvas.getContext('2d');
+        
+        canvas.width = window.innerWidth;
+        canvas.height = window.innerHeight;
+        
+        // Custom cursor
+        const cursor = document.querySelector('.custom-cursor');
+        let cursorX = canvas.width / 2;
+        let cursorY = canvas.height / 2;
+        
+        document.addEventListener('mousemove', (e) => {
+            cursorX = e.clientX;
+            cursorY = e.clientY;
+            cursor.style.left = cursorX - 10 + 'px';
+            cursor.style.top = cursorY - 10 + 'px';
+            
+            if (Math.random() > 0.7) {
+                const trail = document.createElement('div');
+                trail.className = 'cursor-trail';
+                trail.style.left = cursorX + 'px';
+                trail.style.top = cursorY + 'px';
+                document.body.appendChild(trail);
+                setTimeout(() => trail.remove(), 500);
+            }
+        });
+        
+        // Game variables
+        let gameRunning = false;
+        let score = 0;
+        let credits = parseInt(localStorage.getItem('quantumCredits')) || 0;
+        let totalCredits = parseInt(localStorage.getItem('totalQuantumCredits')) || 0;
+        let portalsTraversed = 0;
+        let wave = 1;
+        let combo = 1;
+        let energy = 100;
+        let shield = 100;
+        let lastPortalTime = Date.now();
+        let enemiesKilled = 0;
+        let gameStartTime = 0;
+        let timeScale = 1;
+        let lastTeleportPortal = null;
+        let teleportCooldownTime = 0;
+        
+        // Upgrades system
+        const upgrades = {
+            speed: { level: 0, maxLevel: 10, baseCost: 10, multiplier: 1.5, name: "Velocidad", desc: "Aumenta la velocidad de movimiento", icon: "🏃" },
+            regen: { level: 0, maxLevel: 10, baseCost: 15, multiplier: 1.6, name: "Regeneración", desc: "Regenera energía más rápido", icon: "💚" },
+            maxEnergy: { level: 0, maxLevel: 10, baseCost: 20, multiplier: 1.7, name: "Energía Máxima", desc: "Aumenta la energía máxima", icon: "⚡" },
+            maxShield: { level: 0, maxLevel: 10, baseCost: 20, multiplier: 1.7, name: "Escudo Máximo", desc: "Aumenta el escudo máximo", icon: "🛡️" },
+            portalBonus: { level: 0, maxLevel: 10, baseCost: 12, multiplier: 1.5, name: "Bonus Portal", desc: "Más puntos por portal", icon: "🌀" },
+            empPower: { level: 0, maxLevel: 5, baseCost: 25, multiplier: 2, name: "Poder EMP", desc: "Mayor alcance del EMP", icon: "⚡" },
+            shieldDuration: { level: 0, maxLevel: 5, baseCost: 30, multiplier: 2, name: "Duración Escudo", desc: "El escudo dura más", icon: "🛡️" },
+            dashSpeed: { level: 0, maxLevel: 5, baseCost: 20, multiplier: 1.8, name: "Velocidad Dash", desc: "Dash más rápido", icon: "💨" },
+            comboTime: { level: 0, maxLevel: 5, baseCost: 25, multiplier: 2, name: "Tiempo Combo", desc: "Mantén el combo más tiempo", icon: "🎯" },
+            creditMultiplier: { level: 0, maxLevel: 10, baseCost: 50, multiplier: 2.5, name: "Multiplicador Créditos", desc: "Gana más créditos", icon: "💰" }
+        };
+        
+        // Load upgrades from localStorage
+        Object.keys(upgrades).forEach(key => {
+            const saved = localStorage.getItem('upgrade_' + key);
+            if (saved !== null) {
+                upgrades[key].level = parseInt(saved);
+            }
+        });
+        
+        // Abilities with upgrades
+        const abilities = {
+            emp: { cooldown: 0, maxCooldown: 5000, active: false },
+            dash: { cooldown: 0, maxCooldown: 3000, active: false },
+            shield: { cooldown: 0, maxCooldown: 10000, active: false, duration: 0 },
+            nova: { cooldown: 0, maxCooldown: 15000, active: false },
+            slowmo: { cooldown: 0, maxCooldown: 20000, active: false, duration: 0 },
+            teleport: { cooldown: 0, maxCooldown: 8000, active: false }
+        };
+        
+        // Sphere (player)
+        const sphere = {
+            x: canvas.width / 2,
+            y: canvas.height / 2,
+            radius: 15,
+            targetX: canvas.width / 2,
+            targetY: canvas.height / 2,
+            vx: 0,
+            vy: 0,
+            trail: [],
+            invulnerable: false
+        };
+        
+        // Portals
+        const leftPortal = {
+            x: canvas.width * 0.2,
+            y: canvas.height / 2,
+            radius: 80,
+            color: '#00f0ff',
+            particles: []
+        };
+        
+        const rightPortal = {
+            x: canvas.width * 0.8,
+            y: canvas.height / 2,
+            radius: 80,
+            color: '#b000ff',
+            particles: []
+        };
+        
+        // Enemies
+        let enemies = [];
+        let powerups = [];
+        let projectiles = [];
+        let explosions = [];
+        
+        // Grid and particles
+        const gridLines = [];
+        const backgroundParticles = [];
+        
+        // Enemy types
+        const enemyTypes = {
+            drone: { radius: 12, speed: 2, health: 1, score: 50, credits: 1, color: '#ff0040' },
+            hunter: { radius: 15, speed: 3, health: 2, score: 100, credits: 2, color: '#ff6600' },
+            mine: { radius: 10, speed: 0.5, health: 1, score: 75, credits: 1, color: '#ffff00', explosive: true },
+            boss: { radius: 40, speed: 1.5, health: 20, score: 1000, credits: 20, color: '#ff00ff', shoots: true }
+        };
+        
+        // Initialize upgrades UI
+        function initUpgradesUI() {
+            const container = document.getElementById('upgradesContainer');
+            
+            const categories = {
+                'Estadísticas Base': ['speed', 'regen', 'maxEnergy', 'maxShield'],
+                'Bonificaciones': ['portalBonus', 'comboTime', 'creditMultiplier'],
+                'Habilidades': ['empPower', 'shieldDuration', 'dashSpeed']
+            };
+            
+            Object.entries(categories).forEach(([category, upgradeKeys]) => {
+                const categoryDiv = document.createElement('div');
+                categoryDiv.className = 'upgrade-category';
+                categoryDiv.innerHTML = `<div class="category-title">${category}</div>`;
+                
+                upgradeKeys.forEach(key => {
+                    const upgrade = upgrades[key];
+                    const cost = Math.floor(upgrade.baseCost * Math.pow(upgrade.multiplier, upgrade.level));
+                    const isMaxed = upgrade.level >= upgrade.maxLevel;
+                    const canAfford = credits >= cost;
+                    
+                    const upgradeDiv = document.createElement('div');
+                    upgradeDiv.className = 'upgrade-item';
+                    if (isMaxed) upgradeDiv.classList.add('maxed');
+                    if (!canAfford && !isMaxed) upgradeDiv.classList.add('locked');
+                    
+                    upgradeDiv.innerHTML = `
+                        <div class="upgrade-name">
+                            ${upgrade.icon} ${upgrade.name}
+                            <span class="upgrade-level">Nv ${upgrade.level}/${upgrade.maxLevel}</span>
+                        </div>
+                        <div class="upgrade-desc">${upgrade.desc}</div>
+                        <div class="upgrade-cost">${isMaxed ? '✓ MAX' : `💰 ${cost} Credits`}</div>
+                    `;
+                    
+                    if (!isMaxed) {
+                        upgradeDiv.onclick = () => buyUpgrade(key);
+                    }
+                    
+                    categoryDiv.appendChild(upgradeDiv);
+                });
+                
+                container.appendChild(categoryDiv);
+            });
+        }
+        
+        function buyUpgrade(key) {
+            const upgrade = upgrades[key];
+            if (upgrade.level >= upgrade.maxLevel) return;
+            
+            const cost = Math.floor(upgrade.baseCost * Math.pow(upgrade.multiplier, upgrade.level));
+            if (credits < cost) return;
+            
+            credits -= cost;
+            upgrade.level++;
+            
+            localStorage.setItem('quantumCredits', credits);
+            localStorage.setItem('upgrade_' + key, upgrade.level);
+            
+            showNotification(`⬆️ ${upgrade.icon} ${upgrade.name} Nv ${upgrade.level}`);
+            updateUpgradesUI();
+            updateCreditsDisplay();
+        }
+        
+        function updateUpgradesUI() {
+            const container = document.getElementById('upgradesContainer');
+            container.innerHTML = '';
+            initUpgradesUI();
+        }
+        
+        function updateCreditsDisplay() {
+            document.getElementById('credits').textContent = credits;
+            document.getElementById('totalCredits').textContent = totalCredits;
+        }
+        
+        function showNotification(text) {
+            const notification = document.createElement('div');
+            notification.className = 'powerup-notification';
+            notification.textContent = text;
+            document.body.appendChild(notification);
+            setTimeout(() => notification.remove(), 2000);
+        }
+        
+        // Initialize
+        function init() {
+            for (let i = 0; i < 20; i++) {
+                gridLines.push({
+                    angle: (Math.PI * 2 / 20) * i,
+                    radius: 0,
+                    maxRadius: Math.max(canvas.width, canvas.height)
+                });
+            }
+            
+            for (let i = 0; i < 100; i++) {
+                backgroundParticles.push({
+                    x: Math.random() * canvas.width,
+                    y: Math.random() * canvas.height,
+                    size: Math.random() * 2,
+                    speed: Math.random() * 0.5 + 0.1,
+                    opacity: Math.random() * 0.5
+                });
+            }
+            
+            for (let i = 0; i < 50; i++) {
+                leftPortal.particles.push(createPortalParticle(leftPortal));
+                rightPortal.particles.push(createPortalParticle(rightPortal));
+            }
+            
+            initUpgradesUI();
+            updateCreditsDisplay();
+        }
+        
+        function createPortalParticle(portal) {
+            const angle = Math.random() * Math.PI * 2;
+            const distance = Math.random() * portal.radius;
+            return {
+                angle: angle,
+                distance: distance,
+                speed: Math.random() * 0.02 + 0.01,
+                size: Math.random() * 3 + 1,
+                opacity: Math.random() * 0.8 + 0.2
+            };
+        }
+        
+        function spawnWave() {
+            const waveAlert = document.createElement('div');
+            waveAlert.className = 'wave-alert';
+            waveAlert.textContent = `OLEADA ${wave}`;
+            document.body.appendChild(waveAlert);
+            setTimeout(() => waveAlert.remove(), 3000);
+            
+            // Don't clear enemies - accumulate difficulty
+            // enemies = [];  // REMOVED
+            
+            if (wave % 5 === 0) {
+                spawnBoss();
+            }
+            
+            // Always spawn enemies every wave
+            const enemyCount = Math.min(5 + wave * 2, 30);
+            for (let i = 0; i < enemyCount; i++) {
+                setTimeout(() => spawnEnemy(), i * 200);
+            }
+            
+            // Auto-schedule next wave after 15 seconds
+            setTimeout(() => {
+                wave++;
+                spawnWave();
+            }, 15000);
+        }
+        
+        function spawnEnemy() {
+            // Limit max enemies on screen to prevent performance issues
+            if (enemies.length >= 50) return;
+            
+            const types = ['drone', 'hunter', 'mine'];
+            const type = types[Math.floor(Math.random() * types.length)];
+            const config = enemyTypes[type];
+            
+            const edge = Math.floor(Math.random() * 4);
+            let x, y;
+            
+            switch(edge) {
+                case 0: x = Math.random() * canvas.width; y = -50; break;
+                case 1: x = canvas.width + 50; y = Math.random() * canvas.height; break;
+                case 2: x = Math.random() * canvas.width; y = canvas.height + 50; break;
+                case 3: x = -50; y = Math.random() * canvas.height; break;
+            }
+            
+            enemies.push({
+                x, y,
+                type,
+                ...config,
+                vx: 0,
+                vy: 0,
+                angle: 0,
+                shootCooldown: 0
+            });
+        }
+        
+        function spawnBoss() {
+            const config = enemyTypes.boss;
+            enemies.push({
+                x: canvas.width / 2,
+                y: -100,
+                type: 'boss',
+                ...config,
+                vx: 0,
+                vy: 0,
+                angle: 0,
+                shootCooldown: 0,
+                phase: 1
+            });
+        }
+        
+        function spawnPowerup(x, y) {
+            const types = ['energy', 'shield', 'credits', 'invulnerable'];
+            const type = types[Math.floor(Math.random() * types.length)];
+            
+            powerups.push({
+                x, y,
+                type,
+                radius: 15,
+                angle: 0,
+                lifetime: 300
+            });
+        }
+        
+        function drawGrid() {
+            ctx.strokeStyle = 'rgba(0, 136, 255, 0.1)';
+            ctx.lineWidth = 1;
+            
+            const centerX = canvas.width / 2;
+            const centerY = canvas.height * 0.8;
+            const maxRadius = Math.max(canvas.width, canvas.height);
+            
+            gridLines.forEach(line => {
+                ctx.beginPath();
+                ctx.arc(centerX, centerY, line.radius, 0, Math.PI * 2);
+                ctx.stroke();
+                
+                line.radius += 1 * timeScale;
+                if (line.radius > line.maxRadius) {
+                    line.radius = 0;
+                }
+            });
+            
+            for (let i = 0; i < 24; i++) {
+                const angle = (Math.PI * 2 / 24) * i;
+                ctx.beginPath();
+                ctx.moveTo(centerX, centerY);
+                ctx.lineTo(
+                    centerX + Math.cos(angle) * maxRadius,
+                    centerY + Math.sin(angle) * maxRadius
+                );
+                ctx.stroke();
+            }
+        }
+        
+        function drawBackgroundParticles() {
+            backgroundParticles.forEach(p => {
+                ctx.fillStyle = `rgba(100, 200, 255, ${p.opacity})`;
+                ctx.fillRect(p.x, p.y, p.size, p.size);
+                
+                p.y += p.speed * timeScale;
+                if (p.y > canvas.height) {
+                    p.y = 0;
+                    p.x = Math.random() * canvas.width;
+                }
+            });
+        }
+        
+        function drawPortal(portal) {
+            const gradient = ctx.createRadialGradient(portal.x, portal.y, 0, portal.x, portal.y, portal.radius * 1.5);
+            gradient.addColorStop(0, portal.color + '40');
+            gradient.addColorStop(0.5, portal.color + '20');
+            gradient.addColorStop(1, 'transparent');
+            
+            ctx.fillStyle = gradient;
+            ctx.fillRect(portal.x - portal.radius * 1.5, portal.y - portal.radius * 1.5, 
+                        portal.radius * 3, portal.radius * 3);
+            
+            ctx.strokeStyle = portal.color;
+            ctx.lineWidth = 4;
+            ctx.beginPath();
+            ctx.arc(portal.x, portal.y, portal.radius, 0, Math.PI * 2);
+            ctx.stroke();
+            
+            ctx.strokeStyle = portal.color + '60';
+            ctx.lineWidth = 8;
+            ctx.beginPath();
+            ctx.arc(portal.x, portal.y, portal.radius - 10, 0, Math.PI * 2);
+            ctx.stroke();
+            
+            portal.particles.forEach(p => {
+                p.angle += p.speed * timeScale;
+                const x = portal.x + Math.cos(p.angle) * p.distance;
+                const y = portal.y + Math.sin(p.angle) * p.distance;
+                
+                ctx.fillStyle = portal.color + Math.floor(p.opacity * 255).toString(16).padStart(2, '0');
+                ctx.beginPath();
+                ctx.arc(x, y, p.size, 0, Math.PI * 2);
+                ctx.fill();
+                
+                p.distance -= 0.5 * timeScale;
+                if (p.distance < 0) {
+                    p.distance = portal.radius;
+                    p.angle = Math.random() * Math.PI * 2;
+                }
+            });
+            
+            for (let i = 5; i > 0; i--) {
+                const alpha = (i / 5) * 0.1;
+                ctx.fillStyle = portal.color + Math.floor(alpha * 255).toString(16).padStart(2, '0');
+                ctx.beginPath();
+                ctx.arc(portal.x, portal.y, portal.radius * (i / 5), 0, Math.PI * 2);
+                ctx.fill();
+            }
+        }
+        
+        function drawSphere() {
+            sphere.trail.forEach((pos, index) => {
+                const alpha = (index / sphere.trail.length) * 0.5;
+                const gradient = ctx.createRadialGradient(pos.x, pos.y, 0, pos.x, pos.y, sphere.radius);
+                gradient.addColorStop(0, `rgba(255, 255, 255, ${alpha})`);
+                gradient.addColorStop(0.5, `rgba(0, 240, 255, ${alpha * 0.5})`);
+                gradient.addColorStop(1, 'transparent');
+                
+                ctx.fillStyle = gradient;
+                ctx.beginPath();
+                ctx.arc(pos.x, pos.y, sphere.radius * (index / sphere.trail.length), 0, Math.PI * 2);
+                ctx.fill();
+            });
+            
+            const gradient = ctx.createRadialGradient(
+                sphere.x - sphere.radius * 0.3, 
+                sphere.y - sphere.radius * 0.3, 
+                sphere.radius * 0.1,
+                sphere.x, 
+                sphere.y, 
+                sphere.radius
+            );
+            
+            if (sphere.invulnerable || abilities.shield.active) {
+                gradient.addColorStop(0, '#00ff88');
+                gradient.addColorStop(0.5, '#00ddff');
+                gradient.addColorStop(1, '#0088ff');
+            } else {
+                gradient.addColorStop(0, '#ffffff');
+                gradient.addColorStop(0.3, '#e0e0e0');
+                gradient.addColorStop(1, '#808080');
+            }
+            
+            ctx.fillStyle = gradient;
+            ctx.beginPath();
+            ctx.arc(sphere.x, sphere.y, sphere.radius, 0, Math.PI * 2);
+            ctx.fill();
+            
+            if (abilities.shield.active) {
+                ctx.strokeStyle = '#00ff88';
+                ctx.lineWidth = 3;
+                ctx.shadowBlur = 30;
+                ctx.shadowColor = '#00ff88';
+                ctx.beginPath();
+                ctx.arc(sphere.x, sphere.y, sphere.radius + 10, 0, Math.PI * 2);
+                ctx.stroke();
+                ctx.shadowBlur = 0;
+            } else {
+                ctx.strokeStyle = '#00f0ff';
+                ctx.lineWidth = 2;
+                ctx.shadowBlur = 20;
+                ctx.shadowColor = '#00f0ff';
+                ctx.beginPath();
+                ctx.arc(sphere.x, sphere.y, sphere.radius + 5, 0, Math.PI * 2);
+                ctx.stroke();
+                ctx.shadowBlur = 0;
+            }
+            
+            sphere.trail.push({x: sphere.x, y: sphere.y});
+            if (sphere.trail.length > 15) {
+                sphere.trail.shift();
+            }
+        }
+        
+        function drawEnemies() {
+            enemies.forEach((enemy, index) => {
+                const dx = sphere.x - enemy.x;
+                const dy = sphere.y - enemy.y;
+                const dist = Math.hypot(dx, dy);
+                
+                if (enemy.type !== 'mine') {
+                    enemy.vx += (dx / dist) * enemy.speed * 0.1 * timeScale;
+                    enemy.vy += (dy / dist) * enemy.speed * 0.1 * timeScale;
+                    enemy.vx *= 0.95;
+                    enemy.vy *= 0.95;
+                } else {
+                    enemy.vx += (Math.random() - 0.5) * 0.1 * timeScale;
+                    enemy.vy += (Math.random() - 0.5) * 0.1 * timeScale;
+                    enemy.vx *= 0.98;
+                    enemy.vy *= 0.98;
+                }
+                
+                enemy.x += enemy.vx;
+                enemy.y += enemy.vy;
+                enemy.angle += 0.05 * timeScale;
+                
+                if (enemy.shoots && enemy.shootCooldown <= 0) {
+                    shootProjectile(enemy.x, enemy.y, sphere.x, sphere.y, false);
+                    enemy.shootCooldown = 60 / timeScale;
+                }
+                if (enemy.shootCooldown > 0) enemy.shootCooldown--;
+                
+                const gradient = ctx.createRadialGradient(enemy.x, enemy.y, 0, enemy.x, enemy.y, enemy.radius);
+                gradient.addColorStop(0, enemy.color);
+                gradient.addColorStop(1, enemy.color + '40');
+                
+                ctx.fillStyle = gradient;
+                ctx.beginPath();
+                ctx.arc(enemy.x, enemy.y, enemy.radius, 0, Math.PI * 2);
+                ctx.fill();
+                
+                ctx.strokeStyle = enemy.color;
+                ctx.lineWidth = 2;
+                ctx.shadowBlur = 20;
+                ctx.shadowColor = enemy.color;
+                ctx.beginPath();
+                ctx.arc(enemy.x, enemy.y, enemy.radius, 0, Math.PI * 2);
+                ctx.stroke();
+                ctx.shadowBlur = 0;
+                
+                if (enemy.type === 'boss') {
+                    const barWidth = 60;
+                    const barHeight = 6;
+                    const healthPercent = enemy.health / 20;
+                    
+                    ctx.fillStyle = 'rgba(0, 0, 0, 0.5)';
+                    ctx.fillRect(enemy.x - barWidth/2, enemy.y - enemy.radius - 15, barWidth, barHeight);
+                    
+                    ctx.fillStyle = '#ff0040';
+                    ctx.fillRect(enemy.x - barWidth/2, enemy.y - enemy.radius - 15, barWidth * healthPercent, barHeight);
+                }
+                
+                if (!sphere.invulnerable && !abilities.shield.active) {
+                    if (dist < sphere.radius + enemy.radius) {
+                        if (enemy.explosive) {
+                            createExplosion(enemy.x, enemy.y, 100);
+                            enemies.splice(index, 1);
+                        }
+                        takeDamage(10);
+                    }
+                }
+            });
+        }
+        
+        function drawPowerups() {
+            powerups.forEach((powerup, index) => {
+                powerup.angle += 0.05 * timeScale;
+                powerup.lifetime--;
+                
+                if (powerup.lifetime <= 0) {
+                    powerups.splice(index, 1);
+                    return;
+                }
+                
+                const pulse = Math.sin(Date.now() * 0.01) * 0.2 + 1;
+                const gradient = ctx.createRadialGradient(powerup.x, powerup.y, 0, powerup.x, powerup.y, powerup.radius * pulse);
+                gradient.addColorStop(0, '#ffd700');
+                gradient.addColorStop(1, 'transparent');
+                
+                ctx.fillStyle = gradient;
+                ctx.beginPath();
+                ctx.arc(powerup.x, powerup.y, powerup.radius * pulse * 2, 0, Math.PI * 2);
+                ctx.fill();
+                
+                ctx.fillStyle = '#ffd700';
+                ctx.beginPath();
+                ctx.arc(powerup.x, powerup.y, powerup.radius, 0, Math.PI * 2);
+                ctx.fill();
+                
+                ctx.strokeStyle = '#ffaa00';
+                ctx.lineWidth = 2;
+                ctx.shadowBlur = 20;
+                ctx.shadowColor = '#ffd700';
+                ctx.beginPath();
+                ctx.arc(powerup.x, powerup.y, powerup.radius, 0, Math.PI * 2);
+                ctx.stroke();
+                ctx.shadowBlur = 0;
+                
+                const dist = Math.hypot(sphere.x - powerup.x, sphere.y - powerup.y);
+                if (dist < sphere.radius + powerup.radius) {
+                    collectPowerup(powerup);
+                    powerups.splice(index, 1);
+                }
+            });
+        }
+        
+        function drawProjectiles() {
+            projectiles.forEach((proj, index) => {
+                proj.x += proj.vx * timeScale;
+                proj.y += proj.vy * timeScale;
+                proj.lifetime--;
+                
+                if (proj.lifetime <= 0) {
+                    projectiles.splice(index, 1);
+                    return;
+                }
+                
+                ctx.fillStyle = proj.color;
+                ctx.shadowBlur = 15;
+                ctx.shadowColor = proj.color;
+                ctx.beginPath();
+                ctx.arc(proj.x, proj.y, proj.radius, 0, Math.PI * 2);
+                ctx.fill();
+                ctx.shadowBlur = 0;
+                
+                if (proj.fromPlayer) {
+                    enemies.forEach((enemy, enemyIndex) => {
+                        const dist = Math.hypot(proj.x - enemy.x, proj.y - enemy.y);
+                        if (dist < proj.radius + enemy.radius) {
+                            enemy.health--;
+                            if (enemy.health <= 0) {
+                                enemiesKilled++;
+                                const baseScore = enemy.score * combo;
+                                const baseCredits = enemy.credits;
+                                const creditBonus = 1 + (upgrades.creditMultiplier.level * 0.1);
+                                const earnedCredits = Math.floor(baseCredits * creditBonus);
+                                
+                                score += baseScore;
+                                credits += earnedCredits;
+                                totalCredits += earnedCredits;
+                                
+                                localStorage.setItem('quantumCredits', credits);
+                                localStorage.setItem('totalQuantumCredits', totalCredits);
+                                updateCreditsDisplay();
+                                
+                                createExplosion(enemy.x, enemy.y, enemy.radius * 2);
+                                if (Math.random() < 0.3) spawnPowerup(enemy.x, enemy.y);
+                                enemies.splice(enemyIndex, 1);
+                                
+                                // REMOVED: Wave completion check - waves now auto-spawn every 15s
+                            }
+                            projectiles.splice(index, 1);
+                        }
+                    });
+                } else {
+                    if (!sphere.invulnerable && !abilities.shield.active) {
+                        const dist = Math.hypot(proj.x - sphere.x, proj.y - sphere.y);
+                        if (dist < proj.radius + sphere.radius) {
+                            takeDamage(5);
+                            projectiles.splice(index, 1);
+                        }
+                    }
+                }
+            });
+        }
+        
+        function drawExplosions() {
+            explosions.forEach((exp, index) => {
+                exp.radius += exp.speed * timeScale;
+                exp.opacity -= 0.02 * timeScale;
+                
+                if (exp.opacity <= 0) {
+                    explosions.splice(index, 1);
+                    return;
+                }
+                
+                const gradient = ctx.createRadialGradient(exp.x, exp.y, 0, exp.x, exp.y, exp.radius);
+                gradient.addColorStop(0, `rgba(255, 100, 0, ${exp.opacity})`);
+                gradient.addColorStop(0.5, `rgba(255, 50, 0, ${exp.opacity * 0.5})`);
+                gradient.addColorStop(1, 'transparent');
+                
+                ctx.fillStyle = gradient;
+                ctx.beginPath();
+                ctx.arc(exp.x, exp.y, exp.radius, 0, Math.PI * 2);
+                ctx.fill();
+            });
+        }
+        
+        function createExplosion(x, y, size) {
+            explosions.push({
+                x, y,
+                radius: size * 0.5,
+                speed: size * 0.1,
+                opacity: 1
+            });
+        }
+        
+        function shootProjectile(fromX, fromY, toX, toY, fromPlayer = true) {
+            const dx = toX - fromX;
+            const dy = toY - fromY;
+            const dist = Math.hypot(dx, dy);
+            const speed = 8;
+            
+            projectiles.push({
+                x: fromX,
+                y: fromY,
+                vx: (dx / dist) * speed,
+                vy: (dy / dist) * speed,
+                radius: 5,
+                color: fromPlayer ? '#00f0ff' : '#ff0040',
+                lifetime: 120,
+                fromPlayer
+            });
+        }
+        
+        function collectPowerup(powerup) {
+            switch(powerup.type) {
+                case 'energy':
+                    const maxEnergyBonus = 100 + (upgrades.maxEnergy.level * 20);
+                    energy = Math.min(energy + 30, maxEnergyBonus);
+                    showNotification('⚡ ENERGÍA +30');
+                    break;
+                case 'shield':
+                    const maxShieldBonus = 100 + (upgrades.maxShield.level * 20);
+                    shield = Math.min(shield + 50, maxShieldBonus);
+                    showNotification('🛡️ ESCUDO +50');
+                    break;
+                case 'credits':
+                    const creditAmount = 10 * (1 + upgrades.creditMultiplier.level * 0.1);
+                    credits += Math.floor(creditAmount);
+                    totalCredits += Math.floor(creditAmount);
+                    localStorage.setItem('quantumCredits', credits);
+                    localStorage.setItem('totalQuantumCredits', totalCredits);
+                    updateCreditsDisplay();
+                    showNotification('💰 CREDITS +' + Math.floor(creditAmount));
+                    break;
+                case 'invulnerable':
+                    sphere.invulnerable = true;
+                    setTimeout(() => sphere.invulnerable = false, 3000);
+                    showNotification('✨ INVULNERABLE');
+                    break;
+            }
+        }
+        
+        function takeDamage(amount) {
+            if (shield > 0) {
+                shield = Math.max(0, shield - amount);
+            } else {
+                energy = Math.max(0, energy - amount);
+            }
+            
+            if (energy <= 0) {
+                gameOver();
+            }
+        }
+        
+        function updateSphere() {
+            sphere.targetX = cursorX;
+            sphere.targetY = cursorY;
+            
+            const baseSpeed = 0.1;
+            const speedBonus = 1 + (upgrades.speed.level * 0.15);
+            const dashMultiplier = abilities.dash.active ? 3 : 1;
+            const speed = baseSpeed * speedBonus * dashMultiplier;
+            
+            sphere.vx += (sphere.targetX - sphere.x) * speed;
+            sphere.vy += (sphere.targetY - sphere.y) * speed;
+            
+            sphere.vx *= 0.9;
+            sphere.vy *= 0.9;
+            
+            sphere.x += sphere.vx;
+            sphere.y += sphere.vy;
+            
+            // FIXED: Portal teleportation cooldown
+            if (teleportCooldownTime > 0) {
+                teleportCooldownTime--;
+            } else {
+                checkPortalCollision();
+            }
+        }
+        
+        function checkPortalCollision() {
+            const distToLeft = Math.hypot(sphere.x - leftPortal.x, sphere.y - leftPortal.y);
+            const distToRight = Math.hypot(sphere.x - rightPortal.x, sphere.y - rightPortal.y);
+            
+            document.getElementById('leftIndicator').classList.toggle('active', distToLeft < leftPortal.radius * 1.5);
+            document.getElementById('rightIndicator').classList.toggle('active', distToRight < rightPortal.radius * 1.5);
+            
+            // Only teleport if we're NOT coming from a portal AND we're inside the portal
+            if (distToLeft < leftPortal.radius * 0.8 && lastTeleportPortal === null) {
+                teleportToPortal(rightPortal, 'left');
+            } else if (distToRight < rightPortal.radius * 0.8 && lastTeleportPortal === null) {
+                teleportToPortal(leftPortal, 'right');
+            }
+        }
+        
+        function teleportToPortal(targetPortal, fromPortal) {
+            // FIXED: Set cooldown and remember which portal we came from
+            teleportCooldownTime = 60; // 1 second at 60fps - longer cooldown
+            lastTeleportPortal = fromPortal === 'left' ? 'right' : 'left'; // Mark destination portal as locked
+            
+            // Move to the edge of the destination portal, not center
+            const angleToCenter = Math.atan2(canvas.height / 2 - targetPortal.y, canvas.width / 2 - targetPortal.x);
+            sphere.x = targetPortal.x + Math.cos(angleToCenter) * (targetPortal.radius * 0.9);
+            sphere.y = targetPortal.y + Math.sin(angleToCenter) * (targetPortal.radius * 0.9);
+            
+            sphere.trail = [];
+            
+            // Give forward momentum away from portal
+            const escapeSpeed = 5;
+            sphere.vx = Math.cos(angleToCenter) * escapeSpeed;
+            sphere.vy = Math.sin(angleToCenter) * escapeSpeed;
+            
+            const comboTimeBonus = 2000 + (upgrades.comboTime.level * 1000);
+            const timeSinceLastPortal = Date.now() - lastPortalTime;
+            if (timeSinceLastPortal < comboTimeBonus) {
+                combo = Math.min(combo + 1, 10);
+            } else {
+                combo = 1;
+            }
+            
+            lastPortalTime = Date.now();
+            portalsTraversed++;
+            const portalBonus = 1 + (upgrades.portalBonus.level * 0.2);
+            score += Math.floor(100 * combo * portalBonus);
+            
+            const maxEnergyBonus = 100 + (upgrades.maxEnergy.level * 20);
+            energy = Math.min(energy + 15, maxEnergyBonus);
+            
+            updateHUD();
+            createTeleportEffect(targetPortal);
+            
+            // Clear the portal lock after we're definitely out of all portals
+            setTimeout(() => {
+                const distToLeft = Math.hypot(sphere.x - leftPortal.x, sphere.y - leftPortal.y);
+                const distToRight = Math.hypot(sphere.x - rightPortal.x, sphere.y - rightPortal.y);
+                if (distToLeft > leftPortal.radius && distToRight > rightPortal.radius) {
+                    lastTeleportPortal = null;
+                }
+            }, 1000);
+        }
+        
+        function createTeleportEffect(portal) {
+            for (let i = 0; i < 30; i++) {
+                const angle = Math.random() * Math.PI * 2;
+                const distance = Math.random() * portal.radius;
+                portal.particles.push({
+                    angle: angle,
+                    distance: distance,
+                    speed: Math.random() * 0.05 + 0.02,
+                    size: Math.random() * 4 + 2,
+                    opacity: Math.random() * 1
+                });
+            }
+        }
+        
+        function updateEnergy() {
+            const regenBonus = 1 + (upgrades.regen.level * 0.15);
+            energy -= 0.03 * (1 + wave * 0.05);
+            shield = Math.min(shield + (0.01 * regenBonus), 100 + (upgrades.maxShield.level * 20));
+            
+            if (energy <= 0) {
+                gameOver();
+            }
+            
+            document.getElementById('energyFill').style.width = Math.max(0, (energy / (100 + upgrades.maxEnergy.level * 20)) * 100) + '%';
+            document.getElementById('energyText').textContent = Math.floor(energy);
+            document.getElementById('shieldFill').style.width = Math.max(0, (shield / (100 + upgrades.maxShield.level * 20)) * 100) + '%';
+            document.getElementById('shieldText').textContent = Math.floor(shield);
+            
+            if (energy < 30) {
+                document.getElementById('energyFill').style.background = 'linear-gradient(90deg, #ff0000, #ff6600)';
+            } else {
+                document.getElementById('energyFill').style.background = 'linear-gradient(90deg, var(--cyan-portal), var(--purple-portal))';
+            }
+        }
+        
+        function updateAbilities() {
+            Object.keys(abilities).forEach(key => {
+                if (abilities[key].cooldown > 0) {
+                    abilities[key].cooldown -= 16;
+                    const cooldownSec = Math.ceil(abilities[key].cooldown / 1000);
+                    const element = document.getElementById(key + 'Cooldown');
+                    if (element) element.textContent = cooldownSec + 's';
+                    const abilityElement = document.getElementById(key + 'Ability');
+                    if (abilityElement) abilityElement.classList.add('cooldown');
+                } else {
+                    const element = document.getElementById(key + 'Cooldown');
+                    if (element) element.textContent = '';
+                    const abilityElement = document.getElementById(key + 'Ability');
+                    if (abilityElement) abilityElement.classList.remove('cooldown');
+                }
+                
+                if (abilities[key].active && abilities[key].duration > 0) {
+                    abilities[key].duration -= 16;
+                    if (abilities[key].duration <= 0) {
+                        abilities[key].active = false;
+                        if (key === 'slowmo') timeScale = 1;
+                    }
+                }
+            });
+        }
+        
+        function useAbility(type) {
+            if (abilities[type].cooldown > 0) return;
+            
+            switch(type) {
+                case 'emp':
+                    const empRadius = 200 + (upgrades.empPower.level * 50);
+                    enemies.forEach((enemy, index) => {
+                        const dist = Math.hypot(sphere.x - enemy.x, sphere.y - enemy.y);
+                        if (dist < empRadius) {
+                            enemy.health = 0;
+                            enemiesKilled++;
+                            const creditBonus = 1 + (upgrades.creditMultiplier.level * 0.1);
+                            const earnedCredits = Math.floor(enemy.credits * creditBonus);
+                            score += enemy.score * combo;
+                            credits += earnedCredits;
+                            totalCredits += earnedCredits;
+                            localStorage.setItem('quantumCredits', credits);
+                            localStorage.setItem('totalQuantumCredits', totalCredits);
+                            updateCreditsDisplay();
+                            createExplosion(enemy.x, enemy.y, enemy.radius * 2);
+                            if (Math.random() < 0.3) spawnPowerup(enemy.x, enemy.y);
+                            enemies.splice(index, 1);
+                        }
+                    });
+                    createExplosion(sphere.x, sphere.y, empRadius);
+                    abilities.emp.cooldown = abilities.emp.maxCooldown;
+                    break;
+                    
+                case 'dash':
+                    abilities.dash.active = true;
+                    const dashDuration = 500 + (upgrades.dashSpeed.level * 100);
+                    abilities.dash.duration = dashDuration;
+                    abilities.dash.cooldown = abilities.dash.maxCooldown;
+                    setTimeout(() => abilities.dash.active = false, dashDuration);
+                    break;
+                    
+                case 'shield':
+                    abilities.shield.active = true;
+                    const shieldDuration = 3000 + (upgrades.shieldDuration.level * 1000);
+                    abilities.shield.duration = shieldDuration;
+                    abilities.shield.cooldown = abilities.shield.maxCooldown;
+                    setTimeout(() => abilities.shield.active = false, shieldDuration);
+                    break;
+                    
+                case 'nova':
+                    for (let angle = 0; angle < Math.PI * 2; angle += Math.PI / 8) {
+                        const targetX = sphere.x + Math.cos(angle) * 1000;
+                        const targetY = sphere.y + Math.sin(angle) * 1000;
+                        shootProjectile(sphere.x, sphere.y, targetX, targetY, true);
+                    }
+                    createExplosion(sphere.x, sphere.y, 150);
+                    abilities.nova.cooldown = abilities.nova.maxCooldown;
+                    break;
+                    
+                case 'slowmo':
+                    abilities.slowmo.active = true;
+                    abilities.slowmo.duration = 5000;
+                    abilities.slowmo.cooldown = abilities.slowmo.maxCooldown;
+                    timeScale = 0.3;
+                    setTimeout(() => {
+                        abilities.slowmo.active = false;
+                        timeScale = 1;
+                    }, 5000);
+                    break;
+                    
+                case 'teleport':
+                    const randomX = Math.random() * canvas.width;
+                    const randomY = Math.random() * canvas.height;
+                    sphere.x = randomX;
+                    sphere.y = randomY;
+                    sphere.vx = 0;
+                    sphere.vy = 0;
+                    sphere.trail = [];
+                    createExplosion(randomX, randomY, 80);
+                    abilities.teleport.cooldown = abilities.teleport.maxCooldown;
+                    break;
+            }
+        }
+        
+        function updateHUD() {
+            document.getElementById('score').textContent = score;
+            document.getElementById('portals').textContent = portalsTraversed;
+            document.getElementById('wave').textContent = wave;
+            document.getElementById('combo').textContent = 'x' + combo;
+            document.getElementById('enemiesKilled').textContent = enemiesKilled;
+        }
+        
+        function gameLoop() {
+            if (!gameRunning) return;
+            
+            ctx.fillStyle = 'rgba(0, 0, 0, 0.1)';
+            ctx.fillRect(0, 0, canvas.width, canvas.height);
+            
+            drawGrid();
+            drawBackgroundParticles();
+            drawPortal(leftPortal);
+            drawPortal(rightPortal);
+            drawEnemies();
+            drawPowerups();
+            drawProjectiles();
+            drawExplosions();
+            updateSphere();
+            drawSphere();
+            updateEnergy();
+            updateAbilities();
+            
+            requestAnimationFrame(gameLoop);
+        }
+        
+        function startGame() {
+            document.getElementById('startScreen').style.display = 'none';
+            gameRunning = true;
+            score = 0;
+            portalsTraversed = 0;
+            wave = 1;
+            combo = 1;
+            energy = 100 + (upgrades.maxEnergy.level * 20);
+            shield = 100 + (upgrades.maxShield.level * 20);
+            lastPortalTime = Date.now();
+            enemiesKilled = 0;
+            gameStartTime = Date.now();
+            timeScale = 1;
+            lastTeleportPortal = null;
+            teleportCooldownTime = 0;
+            sphere.x = canvas.width / 2;
+            sphere.y = canvas.height / 2;
+            sphere.trail = [];
+            enemies = [];
+            powerups = [];
+            projectiles = [];
+            explosions = [];
+            updateHUD();
+            updateCreditsDisplay();
+            spawnWave();
+            gameLoop();
+        }
+        
+        function gameOver() {
+            gameRunning = false;
+            const playTime = Math.floor((Date.now() - gameStartTime) / 1000);
+            document.getElementById('finalScore').textContent = score;
+            document.getElementById('finalCredits').textContent = credits;
+            document.getElementById('finalPortals').textContent = portalsTraversed;
+            document.getElementById('finalEnemies').textContent = enemiesKilled;
+            document.getElementById('finalWave').textContent = wave;
+            document.getElementById('finalTime').textContent = playTime + 's';
+            document.getElementById('gameOverScreen').style.display = 'flex';
+            updateUpgradesUI();
+        }
+        
+        function restartGame() {
+            document.getElementById('gameOverScreen').style.display = 'none';
+            startGame();
+        }
+        
+        // Keyboard controls
+        document.addEventListener('keydown', (e) => {
+            if (!gameRunning) return;
+            
+            switch(e.key.toLowerCase()) {
+                case 'q': useAbility('emp'); break;
+                case 'w': useAbility('dash'); break;
+                case 'e': useAbility('shield'); break;
+                case 'r': useAbility('nova'); break;
+                case 't': useAbility('slowmo'); break;
+                case 'f': useAbility('teleport'); break;
+            }
+        });
+        
+        window.addEventListener('resize', () => {
+            canvas.width = window.innerWidth;
+            canvas.height = window.innerHeight;
+            leftPortal.x = canvas.width * 0.2;
+            leftPortal.y = canvas.height / 2;
+            rightPortal.x = canvas.width * 0.8;
+            rightPortal.y = canvas.height / 2;
+        });
+        
+        init();
+    </script>
+</body>
+</html>
